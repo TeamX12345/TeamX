@@ -1,0 +1,229 @@
+
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TeamXメ | مركز الكلان</title>
+<style>
+:root{--bg:#090811;--panel:#151222;--panel2:#211934;--purple:#8754ed;--purple2:#b99aff;--text:#f7f3ff;--muted:#aaa0bb;--line:#332747;--green:#58c99a;--red:#e66b83}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#21143b 0,#090811 55%);color:var(--text);font-family:Tahoma,Arial,sans-serif;min-height:100vh}
+button,input,textarea,select{font:inherit}button{border:0;border-radius:11px;padding:10px 14px;background:var(--purple);color:#fff;cursor:pointer;font-weight:bold}button:hover{filter:brightness(1.12)}button.alt{background:#302541}button.danger{background:#963c55}
+header{padding:18px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);background:#0d0a17dd;position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}
+.logo{font-size:25px;font-weight:900;letter-spacing:.4px}.logo span{color:var(--purple2)}.sub{font-size:12px;color:var(--muted);margin-top:5px}
+.wrap{max-width:1150px;margin:auto;padding:22px 16px 50px}.hero{padding:27px;border:1px solid #49336b;border-radius:20px;background:linear-gradient(120deg,#392064,#171125 75%);margin-bottom:20px}
+.hero h1{margin:0 0 8px;font-size:27px}.hero p{margin:0;color:#d2c5e9;line-height:1.8}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.toolbar button{font-size:13px}
+.tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:18px 0}
+.tab{background:linear-gradient(145deg,#1b1629,#100e19);border:1px solid var(--line);border-radius:15px;padding:15px 12px;text-align:right;cursor:pointer;color:var(--text);min-height:83px}
+.tab.active{border-color:var(--purple);background:#291b40;box-shadow:0 0 0 1px #8754ed33}.tab b{display:block;margin-top:8px;font-size:14px}.tab small{color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:18px;margin:12px 0}
+.panel h2{margin:0 0 6px;font-size:21px}.hint{color:var(--muted);font-size:13px;line-height:1.8}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.item{background:#100e19;border:1px solid var(--line);border-radius:13px;padding:14px;margin:10px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{display:inline-block;border-radius:30px;padding:5px 10px;background:#39265c;color:#e0d1ff;font-size:12px}
+.rank{font-size:22px;color:var(--purple2);font-weight:bold;min-width:32px}
+input,textarea,select{width:100%;background:#0d0b15;color:white;border:1px solid var(--line);border-radius:10px;padding:11px;margin:5px 0 12px}
+textarea{min-height:80px;resize:vertical}label{font-size:13px;color:#d9cdec}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.actions button{font-size:12px;padding:8px 11px}
+.progress{height:10px;border-radius:20px;background:#30263d;overflow:hidden;margin:10px 0}.progress span{display:block;height:100%;background:linear-gradient(90deg,#7040d4,#c09bff);border-radius:20px}
+.empty{text-align:center;padding:28px;color:var(--muted)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+.hidden{display:none!important}.adminTag{color:#d6c4ff}
+@media(max-width:600px){header{padding:14px}.hero{padding:20px}.hero h1{font-size:23px}.wrap{padding:14px 12px 35px}.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+ <div><div class="logo">Team<span>Xメ</span></div><div class="sub">مركز متابعة الكلان</div></div>
+ <div class="toolbar">
+  <span id="mode" class="pill">وضع المشاهدة</span>
+  <button id="adminBtn" onclick="adminLogin()">دخول الإدارة</button>
+  <button id="exitBtn" class="alt hidden" onclick="viewerMode()">إنهاء الإدارة</button>
+ </div>
+</header>
+<main class="wrap">
+ <section class="hero" id="hero">
+  <h1>مرحباً بكم في TeamXメ</h1>
+  <p>كل أخبار الكلان، النقاط، البطولات، المهام والإنجازات في مكان واحد.</p>
+ </section>
+ <div class="panel" id="publishBox">
+  <div class="row"><div><b>تحديث محتوى التطبيق</b><div class="hint">الرئيس ينشر التحديثات، والأعضاء يشاهدونها فقط.</div></div>
+   <div class="toolbar"><button class="alt" onclick="document.getElementById('importFile').click()">استيراد تحديث</button><input id="importFile" type="file" accept=".json,application/json" class="hidden" onchange="importData(event)"></div>
+  </div>
+ </div>
+ <nav class="tabs" id="tabs"></nav>
+ <section id="view" class="hidden"></section>
+</main>
+<footer>TeamXメ © منصة متابعة الكلان</footer>
+<script>
+const STORE='teamx_viewer_v1';
+const ADMIN_NOTES_STORE='teamx_admin_private_notes_v1';
+const DEFAULT={
+ points:[],tournaments:[],schedule:[],news:[],best:[],ratings:[],tasks:[],records:[],events:[]
+};
+let data=load(),admin=false,section='points';
+let adminNotes=loadAdminNotes();
+function loadAdminNotes(){try{return JSON.parse(localStorage.getItem(ADMIN_NOTES_STORE)||'[]')}catch(e){return []}}
+function saveAdminNotes(){localStorage.setItem(ADMIN_NOTES_STORE,JSON.stringify(adminNotes))}
+function load(){try{return Object.assign(structuredClone(DEFAULT),JSON.parse(localStorage.getItem(STORE)||'{}'))}catch(e){return JSON.parse(JSON.stringify(DEFAULT))}}
+function save(){localStorage.setItem(STORE,JSON.stringify(data))}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const defs=[
+ ['points','⭐','برنامج النقاط','ترتيب الأعضاء ونقاطهم'],
+ ['tournaments','🏆','البطولات','البطولات والنتائج والأبطال'],
+ ['schedule','📅','جدول الكلان','الرومات والفعاليات والمسابقات'],
+ ['news','📢','الأخبار والإعلانات','آخر أخبار وتحديثات الكلان'],
+ ['best','👑','أفضل عضو بالشهر','تكريم عضو الشهر'],
+ ['ratings','🌟','تقييم الأعضاء','تقييمات يضيفها الرئيس'],
+ ['tasks','📋','المهام الشهرية','نسبة تقدم كل عضو'],
+ ['records','🚀','الأرقام القياسية','أرقام وإنجازات استثنائية'],
+ ['events','✨','أهم الأحداث','أبرز أحداث TeamXメ'],
+ ['social','📱','التواصل الاجتماعي','حسابات الرئيس والتيم'],
+ ['adminnotes','🗒️','ملاحظات خاصة','للإدارة فقط']
+];
+function renderTabs(){document.getElementById('tabs').innerHTML=defs.filter(d=>d[0]!=='adminnotes'||admin).map(d=>`<button class="tab ${section===d[0]?'active':''}" onclick="openSection('${d[0]}')"><span>${d[1]}</span><b>${d[2]}</b><small>${d[3]}</small></button>`).join('')}
+function openSection(id){
+ if(id==='adminnotes'&&!admin)return;
+ section=id;
+ document.getElementById('hero').classList.add('hidden');
+ document.getElementById('publishBox').classList.add('hidden');
+ document.getElementById('tabs').classList.add('hidden');
+ document.getElementById('view').classList.remove('hidden');
+ renderTabs();
+ render();
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+function backToMenu(){
+ document.getElementById('hero').classList.remove('hidden');
+ document.getElementById('publishBox').classList.remove('hidden');
+ document.getElementById('tabs').classList.remove('hidden');
+ document.getElementById('view').classList.add('hidden');
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+function adminLogin(){let p=prompt('كلمة مرور الإدارة:');if(p===null)return;if(p!==(localStorage.getItem('teamx_admin_pass')||'2468')){alert('كلمة المرور غير صحيحة');return}admin=true;document.getElementById('mode').textContent='وضع الإدارة';document.getElementById('mode').classList.add('adminTag');document.getElementById('adminBtn').classList.add('hidden');document.getElementById('exitBtn').classList.remove('hidden');render()}
+function viewerMode(){admin=false;if(section==='adminnotes')section='points';document.getElementById('mode').textContent='وضع المشاهدة';document.getElementById('mode').classList.remove('adminTag');document.getElementById('adminBtn').classList.remove('hidden');document.getElementById('exitBtn').classList.add('hidden');render()}
+function addForm(){return `<div class="panel"><h3>إضافة محتوى</h3><div id="formArea"></div></div>`}
+function field(label,id,placeholder='',type='text'){return `<label>${label}</label><input id="${id}" type="${type}" placeholder="${placeholder}">`}
+function area(label,id,placeholder=''){return `<label>${label}</label><textarea id="${id}" placeholder="${placeholder}"></textarea>`}
+function dateTimeField(label,id){return `<label>${label}</label><input id="${id}" type="datetime-local" step="60" required>`}
+function showDateTime(value){if(!value)return '';let d=new Date(value);if(Number.isNaN(d.getTime()))return value;return new Intl.DateTimeFormat('ar-SA',{dateStyle:'full',timeStyle:'short',hour12:true}).format(d)}
+function addBtn(label,fn){return `<button onclick="${fn}">${label}</button>`}
+function removeBtn(key,id){return `<button class="danger" onclick="removeItem('${key}','${id}')">حذف</button>`}
+function removeItem(key,id){if(!admin)return;if(!confirm('تأكيد حذف العنصر؟'))return;data[key]=data[key].filter(x=>String(x.id)!==String(id));save();render()}
+function itemCard(title,body,meta='',key='',id=''){return `<article class="item"><div class="row"><b>${esc(title)}</b>${meta?`<span class="pill">${esc(meta)}</span>`:''}</div>${body?`<p class="hint">${esc(body)}</p>`:''}${admin?`<div class="actions">${removeBtn(key,id)}</div>`:''}</article>`}
+function render(){
+ if(section==='adminnotes'&&!admin)section='points';
+ const v=document.getElementById('view');let h='';
+ h+=`<div class="row" style="margin:0 0 12px"><button class="alt" onclick="backToMenu()">← العودة إلى القائمة الرئيسية</button><span class="pill">TeamXメ</span></div>`;
+ if(admin)h+=`<div class="panel"><div class="row"><div><b>لوحة تحكم الرئيس</b><div class="hint">أنت فقط تضيف المحتوى وتحدّثه. الأعضاء في وضع مشاهدة.</div></div><div class="toolbar"><button class="alt" onclick="exportData()">تصدير / نشر التحديث</button><button class="alt" onclick="changePass()">تغيير كلمة المرور</button></div></div><p class="hint">بعد التعديل اضغط «تصدير / نشر التحديث»، ثم شارك ملف JSON الناتج ليستورده الأعضاء في أجهزتهم.</p></div>`;
+ h+=`<div class="panel"><h2>${defs.find(x=>x[0]===section)[1]} ${defs.find(x=>x[0]===section)[2]}</h2><div class="hint">${section==='adminnotes'?'محتوى سري للإدارة ولا يظهر للأعضاء.':'هذا القسم للعرض فقط بالنسبة للأعضاء.'}</div></div>`;
+ if(admin&&section==='adminnotes')h+=adminNotesForm();
+ else if(admin)h+=formFor(section);
+ h+=contentFor(section);
+ v.innerHTML=h;
+}
+function adminNotesForm(){return `<div class="panel"><h3>إضافة ملاحظة إدارية خاصة</h3><div class="hint">هذه الملاحظات محفوظة على جهاز الإدارة فقط، ولا تدخل ضمن ملف التحديث الذي يُرسل للأعضاء.</div><label>عنوان الملاحظة</label><input id="anTitle" placeholder="عنوان مختصر"><label>نص الملاحظة</label><textarea id="anBody" placeholder="اكتب الملاحظة الخاصة بالإدارة..."></textarea><button onclick="addAdminNote()">حفظ الملاحظة</button></div>`}
+function addAdminNote(){if(!admin)return;let title=val('anTitle'),body=val('anBody');if(!title&&!body)return alert('اكتب عنوان الملاحظة أو نصها');adminNotes.unshift({id:Date.now()+Math.random(),title,body,created:new Date().toLocaleString('ar-SA')});saveAdminNotes();render()}
+function deleteAdminNote(id){if(!admin)return;if(!confirm('حذف هذه الملاحظة نهائياً؟'))return;adminNotes=adminNotes.filter(n=>String(n.id)!==String(id));saveAdminNotes();render()}
+function formFor(s){
+ switch(s){
+ case 'adminnotes':return '';
+ case 'points':return `<div class="panel"><h3>➕ إضافة عضو جديد للترتيب</h3><div class="hint">اكتب اسم العضو هنا مباشرة، ولا تحتاج تختاره من قائمة مسبقة.</div><div class="formgrid">${field('اسم العضو الجديد','pname','اكتب اسم العضو')}${field('النقاط الابتدائية','pvalue','مثلاً 0','number')}${field('ملاحظة (اختياري)','pnote','سبب أو وصف')}</div><button onclick="addPoint()">إضافة العضو للترتيب</button></div><div class="panel"><h3>🎯 إضافة أو خصم نقاط مع تحديد الفئة</h3><div class="formgrid"><div><label>العضو</label><select id="pointMember"><option value="">اختر العضو</option>${data.points.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select></div>${field('عدد النقاط','pointAmount','مثلاً 10','number')}<div><label>فئة النقاط</label><select id="pointCategory"><option>كؤوس</option><option>تفاعل</option><option>رانك</option><option>رومات ومسابقات وبطولات</option><option>جوائز</option><option>غير ذلك</option></select></div><div><label>نوع العملية</label><select id="pointOperation"><option value="1">إضافة نقاط (+)</option><option value="-1">خصم نقاط (−)</option></select></div></div><button onclick="applyCategorizedPoints()">تنفيذ العملية</button></div>`;
+ case 'tournaments':return `<div class="panel"><h3>إضافة بطولة أو نتيجة</h3>${field('اسم البطولة','ttitle','اسم البطولة')}<div class="formgrid">${field('الحالة','tstatus','قادمة / جارية / انتهت')}${field('البطل أو النتيجة','twinner','اسم البطل أو النتيجة')}</div>${area('التفاصيل','tdetail','تفاصيل البطولة والمواجهات') }<button onclick="addTournament()">نشر البطولة</button></div>`;
+ case 'schedule':return `<div class="panel"><h3>إضافة موعد للكلان</h3><div class="formgrid">${field('اسم النشاط','stitle','روم / فعالية / مسابقة')}${field('النوع','stype','روم أو فعالية أو مسابقة')}${dateTimeField('التاريخ والوقت (اختر اليوم والساعة والدقيقة)','sdatetime')}</div><div class="hint">اختر الموعد من التقويم ومحدد الوقت، ويمكنك ضبط الدقائق بدقة.</div>${area('التفاصيل','sdetail','التفاصيل أو المشاركون')}<button onclick="addSchedule()">إضافة للجدول</button></div>`;
+ case 'news':return `<div class="panel"><h3>نشر خبر أو إعلان</h3>${field('العنوان','ntitle','عنوان الخبر')}${area('نص الإعلان','nbody','اكتب الخبر أو الإعلان هنا')}${field('التاريخ','ndate','التاريخ')}<button onclick="addNews()">نشر الإعلان</button></div>`;
+ case 'best':return `<div class="panel"><h3>أفضل عضو بالشهر</h3><div class="formgrid">${field('الشهر','bmonth','مثلاً ديسمبر 2026')}${field('اسم العضو','bname','اسم العضو')}</div>${field('رابط الصورة (اختياري)','bphoto','رابط صورة')} ${area('الإنجازات أو سبب الاختيار','bdetail','اكتب التفاصيل')}<button onclick="addBest()">إضافة التكريم</button></div>`;
+ case 'ratings':return `<div class="panel"><h3>إضافة تقييم عضو</h3><div class="formgrid">${field('اسم العضو','rname','اسم العضو')}${field('التقييم من 10','rscore','مثلاً 9','number')}</div>${area('ملاحظات التقييم','rnote','ملاحظاتك')}<button onclick="addRating()">حفظ التقييم</button></div>`;
+ case 'tasks':return `<div class="panel"><h3>إضافة مهمة شهرية</h3>${field('اسم المهمة','mtitle','عنوان المهمة')}${area('وصف المهمة','mdesc','تفاصيل المهمة')}${dateTimeField('موعد التسليم (التاريخ والساعة والدقيقة)','mdue')}<button onclick="addTask()">إنشاء المهمة</button></div>`;
+ case 'records':return `<div class="panel"><h3>إضافة رقم قياسي</h3><div class="formgrid">${field('اسم الرقم القياسي','qtitle','مثلاً أكثر انتصارات')}${field('صاحب الرقم','qowner','اسم العضو')}${field('القيمة','qvalue','الرقم أو الإنجاز')}</div>${area('التفاصيل','qdetail','تفاصيل إضافية')}<button onclick="addRecord()">إضافة الرقم</button></div>`;
+ case 'events':return `<div class="panel"><h3>إضافة حدث مهم</h3><div class="formgrid">${field('عنوان الحدث','etitle','عنوان الحدث')}${field('التاريخ','edate','التاريخ')}</div>${area('وصف الحدث','edetail','ماذا حدث؟')}<button onclick="addEvent()">نشر الحدث</button></div>`;
+ }
+ return '';
+}
+function val(id){return document.getElementById(id)?.value.trim()||''}
+function push(key,obj){if(!admin)return;data[key].unshift({...obj,id:Date.now()+Math.random()});save();render()}
+function addPoint(){let name=val('pname'),points=Number(val('pvalue'));if(!name||!Number.isFinite(points)||points<0)return alert('أدخل الاسم وعدداً صحيحاً للنقاط');push('points',{name,points,note:val('pnote'),history:points?[{amount:points,category:'غير ذلك',operation:'إضافة',date:new Date().toLocaleDateString('ar-SA')}]:[]})}
+function applyCategorizedPoints(){if(!admin)return;const member=data.points.find(x=>String(x.id)===val('pointMember'));const amount=Number(val('pointAmount'));const category=val('pointCategory');const direction=Number(val('pointOperation'));if(!member)return alert('اختر العضو أولاً');if(!Number.isFinite(amount)||amount<=0)return alert('أدخل عدداً أكبر من صفر');member.points=(Number(member.points)||0)+(direction*amount);member.history??=[];member.history.unshift({amount,category,operation:direction>0?'إضافة':'خصم',date:new Date().toLocaleDateString('ar-SA')});save();render()}
+function adjustPoints(id,direction){if(!admin)return;const member=data.points.find(x=>String(x.id)===String(id));if(!member)return;const amount=Number(prompt(direction>0?'كم نقطة تريد إضافتها؟':'كم نقطة تريد خصمها؟','10'));if(!Number.isFinite(amount)||amount<=0)return alert('أدخل عدداً صحيحاً أكبر من صفر');const categories=['كؤوس','تفاعل','رانك','رومات ومسابقات وبطولات','جوائز','غير ذلك'];const choice=prompt('اختر فئة النقاط بكتابة الرقم:\n1- كؤوس\n2- تفاعل\n3- رانك\n4- رومات ومسابقات وبطولات\n5- جوائز\n6- غير ذلك','6');if(choice===null)return;const category=categories[Number(choice)-1];if(!category)return alert('اختيار الفئة غير صحيح');member.points=(Number(member.points)||0)+(direction*amount);member.history??=[];member.history.unshift({amount,category,operation:direction>0?'إضافة':'خصم',date:new Date().toLocaleDateString('ar-SA')});save();render()}
+function addTournament(){if(!val('ttitle'))return alert('أدخل اسم البطولة');push('tournaments',{title:val('ttitle'),status:val('tstatus'),winner:val('twinner'),detail:val('tdetail')})}
+function addSchedule(){if(!val('stitle')||!val('sdatetime'))return alert('أدخل اسم النشاط وحدد التاريخ والوقت');push('schedule',{title:val('stitle'),type:val('stype'),datetime:val('sdatetime'),detail:val('sdetail')})}
+function addNews(){if(!val('ntitle')||!val('nbody'))return alert('أدخل العنوان والنص');push('news',{title:val('ntitle'),body:val('nbody'),date:val('ndate')||new Date().toLocaleDateString('ar-SA')})}
+function addBest(){if(!val('bname')||!val('bmonth'))return alert('أدخل الشهر واسم العضو');push('best',{month:val('bmonth'),name:val('bname'),photo:val('bphoto'),detail:val('bdetail')})}
+function addRating(){let score=Number(val('rscore'));if(!val('rname')||score<0||score>10)return alert('أدخل الاسم وتقييماً من 0 إلى 10');push('ratings',{name:val('rname'),score,note:val('rnote')})}
+function addTask(){if(!val('mtitle')||!val('mdue'))return alert('أدخل اسم المهمة وحدد موعد التسليم');push('tasks',{title:val('mtitle'),desc:val('mdesc'),due:val('mdue'),progress:[]})}
+function addRecord(){if(!val('qtitle')||!val('qowner'))return alert('أدخل اسم الرقم وصاحبه');push('records',{title:val('qtitle'),owner:val('qowner'),value:val('qvalue'),detail:val('qdetail')})}
+function addEvent(){if(!val('etitle'))return alert('أدخل عنوان الحدث');push('events',{title:val('etitle'),date:val('edate'),detail:val('edetail')})}
+function contentFor(s){
+ if(s==='adminnotes'){if(!admin)return '';return adminNotes.map(n=>`<div class="panel"><div class="row"><h3>${esc(n.title||'ملاحظة إدارية')}</h3><span class="pill">${esc(n.created||'')}</span></div><p class="hint" style="white-space:pre-wrap">${esc(n.body||'')}</p><div class="actions"><button class="danger" onclick="deleteAdminNote('${n.id}')">حذف الملاحظة</button></div></div>`).join('')||empty()}
+ const arr=data[s]||[];
+ if(s==='social')return `
+  <div class="panel">
+   <h2>👑 التواصل مع الرئيس</h2>
+   <div class="hint">حسابات التواصل الخاصة برئيس TeamXメ</div>
+   <div class="cards" style="margin-top:12px">
+    <article class="item"><b>🎵 تيك توك</b><p class="hint" dir="ltr" style="text-align:right">0a_105</p></article>
+    <article class="item"><b>👻 سناب شات</b><p class="hint" dir="ltr" style="text-align:right">oypi1</p></article>
+    <article class="item"><b>💬 ديسكورد</b><p class="hint">لم تتم إضافة الحساب بعد</p></article>
+    <article class="item"><b>📸 إنستغرام</b><p class="hint">لم تتم إضافة الحساب بعد</p></article>
+   </div>
+  </div>
+  <div class="panel">
+   <h2>🟣 حسابات TeamXメ</h2>
+   <div class="hint">الحسابات الرسمية الخاصة بالتيم</div>
+   <div class="cards" style="margin-top:12px">
+    <article class="item"><b>🎵 تيك توك</b><p class="hint" dir="ltr" style="text-align:right">x.teamx1</p></article>
+    <article class="item"><b>📸 إنستغرام</b><p class="hint">سيتم إضافته لاحقاً</p></article>
+   </div>
+  </div>`;
+ if(s==='points'){
+  if(!arr.length)return empty();
+  const sorted=[...arr].sort((a,b)=>(Number(b.points)||0)-(Number(a.points)||0));
+  const medals=['🥇','🥈','🥉'];
+  return `<div class="panel">
+    <div class="row"><div><h2>🏅 ترتيب أعضاء TeamXメ</h2><div class="hint">الترتيب حسب مجموع النقاط من الأعلى إلى الأقل.</div></div><span class="pill">${sorted.length} عضو</span></div>
+    <div class="cards" style="margin-top:14px">
+      ${sorted.slice(0,3).map((x,i)=>`<div class="item" style="text-align:center;border-color:${i===0?'#b99aff':'#49365f'};background:linear-gradient(145deg,#211833,#100e19)">
+        <div style="font-size:27px">${medals[i]}</div><div class="hint">المركز ${i+1}</div><h3 style="margin:8px 0">${esc(x.name)}</h3><div class="pill">${Number(x.points)||0} نقطة</div>
+      </div>`).join('')}
+    </div>
+  </div>
+  <div class="panel">
+    <div class="row" style="padding:4px 6px 12px;border-bottom:1px solid var(--line)">
+      <b>المركز والعضو</b><b>مجموع النقاط</b>
+    </div>
+    ${sorted.map((x,i)=>`<div class="item row" style="margin:9px 0">
+      <div class="row" style="justify-content:flex-start;flex:1">
+        <span class="rank">${i+1}</span>
+        <div><b>${esc(x.name)}</b>${x.note?`<div class="hint">${esc(x.note)}</div>`:''}${x.history?.length?`<div class="hint" style="margin-top:5px">آخر حركة: ${esc(x.history[0].operation)} ${Number(x.history[0].amount)} نقطة — ${esc(x.history[0].category)}</div>`:''}</div>
+      </div>
+      <span class="pill">${Number(x.points)||0} نقطة</span>
+      ${admin?`<div class="actions"><button onclick="adjustPoints('${x.id}',1)">+ زيادة نقاط</button><button class="alt" onclick="adjustPoints('${x.id}',-1)">− خصم نقاط</button>${removeBtn('points',x.id)}</div>`:''}
+    </div>`).join('')}
+  </div>`;
+ }
+ if(s==='tasks')return tasksContent();
+ if(s==='best')return arr.map(x=>`<div class="panel"><div class="row">${x.photo?`<img src="${esc(x.photo)}" alt="" style="width:75px;height:75px;object-fit:cover;border-radius:15px">`:''}<div style="flex:1"><span class="pill">${esc(x.month)}</span><h2>👑 ${esc(x.name)}</h2></div></div><p class="hint">${esc(x.detail)}</p>${admin?`<div class="actions">${removeBtn('best',x.id)}</div>`:''}</div>`).join('')||empty();
+ if(s==='ratings')return arr.map(x=>itemCard(x.name,`التقييم: ${x.score}/10 — ${x.note}`,'تقييم')).join('')||empty();
+ if(s==='tournaments')return arr.map(x=>itemCard(x.title,`${x.detail||''} ${x.winner?' | البطل/النتيجة: '+x.winner:''}`,x.status,'tournaments',x.id)).join('')||empty();
+ if(s==='schedule')return arr.map(x=>itemCard(x.title,`${x.detail||''} | ${showDateTime(x.datetime)||((x.date||'')+' '+(x.time||''))}`,x.type,'schedule',x.id)).join('')||empty();
+ if(s==='news')return arr.map(x=>itemCard(x.title,x.body,x.date,'news',x.id)).join('')||empty();
+ if(s==='records')return arr.map(x=>itemCard(x.title,`${x.owner} — ${x.value}. ${x.detail||''}`,'رقم قياسي','records',x.id)).join('')||empty();
+ if(s==='events')return arr.map(x=>itemCard(x.title,x.detail,x.date,'events',x.id)).join('')||empty();
+ return empty();
+}
+function tasksContent(){
+ if(!data.tasks.length)return empty();
+ return data.tasks.map(t=>`<div class="panel"><div class="row"><div><h3>${esc(t.title)}</h3><div class="hint">${esc(t.desc)} ${t.due?'· موعد التسليم: '+esc(showDateTime(t.due)):''}</div></div>${admin?`<button onclick="progressEditor('${t.id}')">تعديل تقدم الأعضاء</button>`:''}</div>${(t.progress||[]).map(p=>`<div class="item"><div class="row"><b>${esc(p.name)}</b><span class="pill">${p.value}%</span></div><div class="progress"><span style="width:${Math.max(0,Math.min(100,Number(p.value)||0))}%"></span></div>${p.note?`<div class="hint">${esc(p.note)}</div>`:''}</div>`).join('')||'<div class="empty">لم تتم إضافة نسب التقدم بعد.</div>'}${admin?`<div class="actions">${removeBtn('tasks',t.id)}</div>`:''}</div>`).join('');
+}
+function progressEditor(id){if(!admin)return;let t=data.tasks.find(x=>String(x.id)===String(id));if(!t)return;let name=prompt('اسم العضو:');if(!name)return;let value=Number(prompt('نسبة التقدم من 0 إلى 100:','0'));if(!Number.isFinite(value)||value<0||value>100)return alert('النسبة يجب أن تكون بين 0 و100');let note=prompt('ملاحظة (اختياري):')||'';t.progress??=[];let old=t.progress.find(p=>p.name===name);if(old){old.value=value;old.note=note}else t.progress.push({name,value,note});save();render()}
+function empty(){return '<div class="panel empty">لا توجد معلومات منشورة في هذا القسم حالياً.</div>'}
+function exportData(){if(!admin)return;let publicData={...data};delete publicData.adminNotes;let blob=new Blob([JSON.stringify(publicData,null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='TeamX-Update.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);for(let k of Object.keys(DEFAULT)){if(!Array.isArray(x[k]))throw Error('invalid');}data=x;save();render();alert('تم استيراد التحديث بنجاح')}catch(err){alert('ملف التحديث غير صالح')}e.target.value=''};r.readAsText(f)}
+function changePass(){let old=localStorage.getItem('teamx_admin_pass')||'2468';let n=prompt('كلمة المرور الجديدة (أدخل الحالية أولاً في رسالة منفصلة غير مدعومة). سيتم تعيين كلمة المرور الجديدة الآن:');if(n&&n.length>=4){localStorage.setItem('teamx_admin_pass',n);alert('تم تغيير كلمة المرور على هذا المتصفح فقط')}}
+renderTabs();render();
+</script>
+</body>
+</html>
